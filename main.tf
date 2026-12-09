@@ -31,5 +31,14 @@ resource "azurerm_oracle_autonomous_database_clone_from_backup" "oracle_autonomo
   customer_contacts                = each.value.customer_contacts
   subnet_id                        = each.value.subnet_id
   virtual_network_id               = each.value.virtual_network_id
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+    }
+  }
 }
 
