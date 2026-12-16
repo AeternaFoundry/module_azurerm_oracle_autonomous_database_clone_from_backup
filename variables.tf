@@ -40,29 +40,29 @@ EOT
     admin_password                       = optional(string)
     admin_password_key_vault_id          = optional(string)
     admin_password_key_vault_secret_name = optional(string)
-    source_autonomous_database_id        = string
-    resource_group_name                  = string
-    national_character_set               = string
-    name                                 = string
-    mtls_connection_required             = bool
-    location                             = string
-    display_name                         = string
-    database_workload                    = string
-    license_model                        = string
-    data_storage_size_in_tb              = number
-    compute_model                        = string
-    compute_count                        = number
-    clone_type                           = string
-    character_set                        = string
-    backup_retention_period_in_days      = number
-    auto_scaling_for_storage_enabled     = bool
     auto_scaling_enabled                 = bool
+    auto_scaling_for_storage_enabled     = bool
+    backup_retention_period_in_days      = number
+    character_set                        = string
+    clone_type                           = string
+    compute_count                        = number
+    compute_model                        = string
+    data_storage_size_in_tb              = number
     database_version                     = string
-    tags                                 = optional(map(string))
+    database_workload                    = string
+    display_name                         = string
+    license_model                        = string
+    location                             = string
+    mtls_connection_required             = bool
+    name                                 = string
+    national_character_set               = string
+    resource_group_name                  = string
+    source_autonomous_database_id        = string
     allowed_ip_addresses                 = optional(set(string))
     backup_timestamp                     = optional(string)
     customer_contacts                    = optional(list(string))
     subnet_id                            = optional(string)
+    tags                                 = optional(map(string))
     virtual_network_id                   = optional(string)
     timeouts = optional(object({
       create = optional(string)
@@ -77,6 +77,14 @@ EOT
       )
     ])
     error_message = "must set admin_password, or both admin_password_key_vault_id and admin_password_key_vault_secret_name"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_autonomous_database_clone_from_backups : (
+        (v.admin_password_key_vault_id == null) == (v.admin_password_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both admin_password_key_vault_id and admin_password_key_vault_secret_name, or neither"
   }
   validation {
     condition = alltrue([
@@ -121,10 +129,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.oracle_autonomous_database_clone_from_backups : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.oracle_autonomous_database_clone_from_backups : (
         contains(["Full", "Metadata"], v.clone_type)
       )
     ])
-    error_message = "must be one of: Full, Metadata"
+    error_message = "must be one of: \"Full\", \"Metadata\""
   }
   validation {
     condition = alltrue([
@@ -172,7 +188,7 @@ EOT
         contains(["AJD", "APEX", "DW", "OLTP"], v.database_workload)
       )
     ])
-    error_message = "must be one of: AJD, APEX, DW, OLTP"
+    error_message = "must be one of: \"AJD\", \"APEX\", \"DW\", \"OLTP\""
   }
   validation {
     condition = alltrue([
@@ -188,7 +204,7 @@ EOT
         contains(["BringYourOwnLicense", "LicenseIncluded"], v.license_model)
       )
     ])
-    error_message = "must be one of: BringYourOwnLicense, LicenseIncluded"
+    error_message = "must be one of: \"BringYourOwnLicense\", \"LicenseIncluded\""
   }
   validation {
     condition = alltrue([
@@ -206,6 +222,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 18 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 17 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
